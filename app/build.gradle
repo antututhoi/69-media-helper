@@ -13,8 +13,15 @@ android {
         // every GitHub build gets a higher number, so it installs over the previous one
         versionCode 1000 + (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInteger()
         versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
-        ndk {
-            abiFilters 'arm64-v8a'
+    }
+
+    // 69: one APK for phones (arm64) + one x86_64 test copy for the virtual phone
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'x86_64'
+            universalApk false
         }
     }
 
