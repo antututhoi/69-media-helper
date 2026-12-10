@@ -23,6 +23,10 @@ public final class Mod69Prefs {
     public static final String SHOW_DOWNLOADED_MARK = "mod69_show_downloaded_mark";
     public static final String SAVE_FEED_POSITION = "mod69_save_feed_position";
 
+    /** 69 mod: set only for one file when an app sends its own options. */
+    public static final String APP_OPTIONS = "mod69_app_options";
+    public static final String VIDEO_AV1 = "mod69_video_av1";
+
     private Mod69Prefs() {}
 
     public static boolean isLowQuality(SharedPreferences p) {

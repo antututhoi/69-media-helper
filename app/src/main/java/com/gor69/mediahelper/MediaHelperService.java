@@ -24,6 +24,23 @@ import java.io.OutputStream;
 
 /** Receives files from the other 69 apps, converts them with FFmpeg, and sends them back. */
 public class MediaHelperService extends Service {
+    /** 69 mod: the helper's settings with the app's options laid over them. */
+    private static SharedPreferences appOptions(SharedPreferences base, Bundle in) {
+        int box = in.getInt(HelperContract.KEY_MAX_BOX, 0);
+        int height = in.getInt(HelperContract.KEY_VIDEO_HEIGHT, 480);
+        return new OverlayPrefs(base)
+                .put(Mod69Prefs.APP_OPTIONS, true)
+                .put(Mod69Prefs.DOWNLOAD_QUALITY, box > 0 ? "low" : "high")
+                .put(Mod69Prefs.LOW_IMAGE_MODE, "box")
+                .put(Mod69Prefs.LOW_IMAGE_SIZE, String.valueOf(box > 0 ? box : 1280))
+                .put(Mod69Prefs.IMAGE_TO_WEBP, in.getBoolean(HelperContract.KEY_TO_WEBP, false))
+                .put(Mod69Prefs.GIF_TO_MP4, in.getBoolean(HelperContract.KEY_GIF_TO_VIDEO, false))
+                .put("mod69_small_video_codec", "av1")
+                .put(Mod69Prefs.VIDEO_AV1, in.getBoolean(HelperContract.KEY_VIDEO_AV1, false))
+                .put(Mod69Prefs.LOW_VIDEO_HEIGHT, String.valueOf(height > 0 ? height : 480))
+                .put(Mod69Prefs.EMBED_VIDEO_COVER, in.getBoolean(HelperContract.KEY_COVER, true));
+    }
+
     private static final String TAG = "69MediaHelper";
     private HandlerThread thread;
     private Messenger messenger;
@@ -93,7 +110,15 @@ public class MediaHelperService extends Service {
             long originalSize = temp.length();
 
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-            MediaProcessor.Result r = MediaProcessor.process(this, prefs, temp, type, ext, quality, videoTarget);
+            // 69 mod: the app's own options for this file (helper settings stay as they are for other apps)
+            if (in.getBoolean(HelperContract.KEY_APP_OPTIONS, false)) {
+                prefs = appOptions(prefs, in);
+                quality = null;
+                videoTarget = in.getBoolean(HelperContract.KEY_VIDEO_AV1, false) ? "av1" : "keep";
+            }
+            MediaProcessor.Result r = in.getBoolean(HelperContract.KEY_ORIGINAL, false)
+                    ? MediaProcessor.keepAsIs(temp, type, ext)
+                    : MediaProcessor.process(this, prefs, temp, type, ext, quality, videoTarget);
             result = r.file;
             boolean changed = !result.equals(temp) || result.length() != originalSize;
 

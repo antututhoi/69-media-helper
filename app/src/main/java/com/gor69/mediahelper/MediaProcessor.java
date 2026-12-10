@@ -159,6 +159,10 @@ public final class MediaProcessor {
         smallCodec = prefs.getString("mod69_small_video_codec", "vp9");
         COVER_WIDTH = Mod69Prefs.coverWidth(prefs);
         boolean ffmpeg = FFmpeg.isAvailable();
+        // 69 mod: options sent by the app for this file (69-LoliSnatcher)
+        boolean appOptions = prefs.getBoolean(Mod69Prefs.APP_OPTIONS, false);
+        boolean videoAv1 = "av1".equals(videoTarget);
+        boolean fromGif = false;
 
         try {
             if (r.mediaType == TYPE_GIF) {
@@ -171,6 +175,7 @@ public final class MediaProcessor {
                         if (mp4 != null && mp4.length() > 0 && mp4.length() < before) {
                             r.notes.add("GIF to MP4: " + size(before) + " -> " + size(mp4.length()));
                             replace(r, mp4, "mp4");
+                            fromGif = true;
                         } else if (mp4 != null) {
                             r.notes.add("GIF to MP4 kept GIF (MP4 " + size(mp4.length()) + " is not smaller than " + size(before) + ")");
                             //noinspection ResultOfMethodCallIgnored
@@ -190,7 +195,7 @@ public final class MediaProcessor {
                 }
             } else if (r.mediaType == TYPE_IMAGE) {
                 if (low && !isAnimatedWebp(r.file)) {
-                    File small = downscaleImage(context, prefs, r.file, r.extension);
+                    File small = downscaleImage(context, prefs, r.file, r.extension, appOptions && toWebp);
                     if (small != null) {
                         replace(r, small, r.extension);
                         r.suffix = "_lo";
@@ -217,6 +222,32 @@ public final class MediaProcessor {
             if (r.mediaType == TYPE_VIDEO) {
                 if (!ffmpeg) {
                     r.notes.add("Video changes skipped: FFmpeg not available");
+                } else if (fromGif || videoAv1 || appOptions) {
+                    // 69 mod: GIF already made into a video: only the cover. App options: AV1 MP4 (or keep).
+                    if (videoAv1 && !fromGif) {
+                        long before = r.file.length();
+                        int height = Mod69Prefs.lowVideoHeight(prefs);
+                        File av1 = videoToAv1(context, r.file, height);
+                        if (av1 != null && av1.length() < before) {
+                            r.notes.add("AV1 MP4 (" + height + "p max): " + size(before) + " -> " + size(av1.length()));
+                            replace(r, av1, "mp4");
+                        } else {
+                            if (av1 != null) //noinspection ResultOfMethodCallIgnored
+                                av1.delete();
+                            r.notes.add(av1 == null ? "AV1 failed, kept " + r.extension.toUpperCase()
+                                    : "AV1 not smaller, kept " + r.extension.toUpperCase());
+                        }
+                    }
+                    if (cover && r.extension.equals("mp4")) {
+                        String[] why = new String[1];
+                        File withCover = embedCover(context, r.file, why);
+                        if (withCover != null) {
+                            replace(r, withCover, r.extension);
+                            r.notes.add("Cover picture added");
+                        } else {
+                            r.notes.add("Cover: " + (why[0] == null ? "failed" : why[0]));
+                        }
+                    }
                 } else {
                     if (r.extension.equals("webm") || r.extension.equals("mkv")) {
                         if (!toWebm) {
@@ -285,8 +316,44 @@ public final class MediaProcessor {
             r.notes.add("Error: " + t.getClass().getSimpleName());
         }
 
+        if (appOptions) r.suffix = "";
         r.mimeType = mimeFor(r.extension);
         return r;
+    }
+
+    /** 69 mod: "original" download: the file is kept exactly as it came (only the real format is checked). */
+    public static Result keepAsIs(File input, int declaredType, @Nullable String declaredExt) {
+        Result r = new Result();
+        String real = sniff(input);
+        if (real == null) real = declaredExt != null ? declaredExt.toLowerCase().replace("jpeg", "jpg") : "jpg";
+        r.file = input;
+        r.extension = real;
+        r.mediaType = typeFor(real);
+        r.notes.add("Original kept");
+        r.mimeType = mimeFor(r.extension);
+        return r;
+    }
+
+    /** 69 mod: video to AV1 MP4, short side at most {@code height} (never made bigger), AAC sound. */
+    @Nullable
+    private static File videoToAv1(Context context, File in, int height) {
+        int[] wh = videoSize(in);
+        String scale = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+        if (wh != null && Math.min(wh[0], wh[1]) > height) {
+            scale = wh[0] >= wh[1] ? "scale=-2:" + height : "scale=" + height + ":-2";
+        }
+        File out = newTempFile(context, "mp4");
+        for (String[] enc : AV1) {
+            List<String> a = new ArrayList<>(Arrays.asList("-y", "-i", in.getAbsolutePath(),
+                    "-map", "0:v:0", "-map", "0:a:0?", "-vf", scale));
+            a.addAll(Arrays.asList(enc));
+            a.addAll(Arrays.asList("-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+                    out.getAbsolutePath()));
+            if (FFmpeg.run(a.toArray(new String[0])) && out.length() > 1024 && sameDuration(in, out)) return out;
+        }
+        //noinspection ResultOfMethodCallIgnored
+        out.delete();
+        return null;
     }
 
     @Nullable
@@ -451,7 +518,7 @@ public final class MediaProcessor {
     }
 
     @Nullable
-    private static File downscaleImage(Context context, SharedPreferences prefs, File in, String ext) {
+    private static File downscaleImage(Context context, SharedPreferences prefs, File in, String ext, boolean asWebp) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(in.getAbsolutePath(), bounds);
@@ -469,7 +536,13 @@ public final class MediaProcessor {
 
         Bitmap.CompressFormat format;
         String outExt = ext;
-        if (ext.equals("png")) {
+        int q = 92;
+        if (asWebp) {
+            // 69 mod: shrink and make WebP in one step (no second loss of quality)
+            format = android.os.Build.VERSION.SDK_INT >= 30 ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP;
+            outExt = "webp";
+            q = 85;
+        } else if (ext.equals("png")) {
             format = Bitmap.CompressFormat.PNG;
         } else if (ext.equals("webp")) {
             format = Bitmap.CompressFormat.WEBP;
@@ -479,7 +552,7 @@ public final class MediaProcessor {
         }
         File out = newTempFile(context, outExt);
         try (OutputStream os = new FileOutputStream(out)) {
-            scaled.compress(format, 92, os);
+            scaled.compress(format, q, os);
         } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored
             out.delete();

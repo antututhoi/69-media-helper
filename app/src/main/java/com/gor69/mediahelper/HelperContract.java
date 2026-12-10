@@ -54,7 +54,20 @@ public final class HelperContract {
     public static final String KEY_HEIGHT = "height";
     public static final String KEY_FFMPEG = "ffmpeg";      // also sent with MSG_PONG
 
-    public static final int VERSION = 3;
+    /**
+     * 69 mod (version 4): an app can send its own options with MSG_PROCESS instead of using the helper's settings.
+     * KEY_APP_OPTIONS true = use the keys below for this file only.
+     */
+    public static final String KEY_APP_OPTIONS = "app_options";
+    public static final String KEY_MAX_BOX = "max_box";          // int, pictures / GIFs fit in this box (0 = keep size)
+    public static final String KEY_TO_WEBP = "to_webp";          // boolean, pictures to WebP when smaller
+    public static final String KEY_GIF_TO_VIDEO = "gif_to_video"; // boolean, GIF to AV1 MP4 when smaller
+    public static final String KEY_VIDEO_AV1 = "video_av1";      // boolean, videos to AV1 MP4 when smaller
+    public static final String KEY_VIDEO_HEIGHT = "video_height"; // int, videos shrunk to this (short side), never enlarged
+    public static final String KEY_COVER = "cover";              // boolean, cover picture inside videos
+    public static final String KEY_ORIGINAL = "original";        // boolean, keep the file exactly as downloaded
+
+    public static final int VERSION = 4;
 
     private HelperContract() {}
 }
