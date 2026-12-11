@@ -65,6 +65,7 @@ public final class HelperContract {
     public static final String KEY_VIDEO_AV1 = "video_av1";      // boolean, videos to AV1 MP4 when smaller
     public static final String KEY_VIDEO_HEIGHT = "video_height"; // int, videos shrunk to this (short side), never enlarged
     public static final String KEY_COVER = "cover";              // boolean, cover picture inside videos
+    public static final String KEY_WEBP_QUALITY = "webp_quality"; // int 10..100, WebP quality from the app (0 = helper setting)
     public static final String KEY_ORIGINAL = "original";        // boolean, keep the file exactly as downloaded
 
     public static final int VERSION = 4;

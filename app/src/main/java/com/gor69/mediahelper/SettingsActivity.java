@@ -34,7 +34,7 @@ public class SettingsActivity extends AppCompatActivity {
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.settings, rootKey);
             for (String key : new String[]{Mod69Prefs.LOW_IMAGE_SIZE, Mod69Prefs.LOW_IMAGE_PERCENT,
-                    Mod69Prefs.LOW_VIDEO_HEIGHT, Mod69Prefs.COVER_WIDTH}) {
+                    Mod69Prefs.LOW_VIDEO_HEIGHT, Mod69Prefs.COVER_WIDTH, Mod69Prefs.WEBP_QUALITY}) {
                 EditTextPreference p = findPreference(key);
                 if (p != null) {
                     p.setOnBindEditTextListener(e -> e.setInputType(InputType.TYPE_CLASS_NUMBER));

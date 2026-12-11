@@ -23,6 +23,7 @@
     <string name="cover_width">Cover picture width (px)</string>
     <string name="cover_width_summary">Default 320, like your PC scripts</string>
     <string name="image_to_webp">Convert pictures to WebP</string>
+    <string name="webp_quality">WebP quality (10–100, higher = better and bigger)</string>
     <string name="image_to_webp_summary">Keeps the original if the WebP would not be smaller</string>
     <string name="video_performance">Video conversion speed</string>
     <string-array name="video_performance_names">

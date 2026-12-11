@@ -28,7 +28,10 @@ public class MediaHelperService extends Service {
     private static SharedPreferences appOptions(SharedPreferences base, Bundle in) {
         int box = in.getInt(HelperContract.KEY_MAX_BOX, 0);
         int height = in.getInt(HelperContract.KEY_VIDEO_HEIGHT, 480);
-        return new OverlayPrefs(base)
+        int webpQ = in.getInt(HelperContract.KEY_WEBP_QUALITY, 0);
+        OverlayPrefs o = new OverlayPrefs(base);
+        if (webpQ > 0) o.put(Mod69Prefs.WEBP_QUALITY, String.valueOf(webpQ));
+        return o
                 .put(Mod69Prefs.APP_OPTIONS, true)
                 .put(Mod69Prefs.DOWNLOAD_QUALITY, box > 0 ? "low" : "high")
                 .put(Mod69Prefs.LOW_IMAGE_MODE, "box")

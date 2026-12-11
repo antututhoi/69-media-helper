@@ -49,6 +49,11 @@
             app:key="mod69_image_to_webp"
             app:title="@string/image_to_webp"
             app:summary="@string/image_to_webp_summary" />
+        <EditTextPreference
+            app:defaultValue="85"
+            app:key="mod69_webp_quality"
+            app:title="@string/webp_quality"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:key="mod69_video_to_webm"

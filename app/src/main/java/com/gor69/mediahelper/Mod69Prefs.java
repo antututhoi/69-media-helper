@@ -14,6 +14,7 @@ public final class Mod69Prefs {
     public static final String NOTIFICATION_THUMBNAIL = "mod69_notification_thumbnail";
     public static final String COVER_WIDTH = "mod69_cover_width";
     public static final String IMAGE_TO_WEBP = "mod69_image_to_webp";
+    public static final String WEBP_QUALITY = "mod69_webp_quality";       // 10..100, default 85
     public static final String VIDEO_TO_WEBM = "mod69_video_to_webm";
     /** "low" (cool, battery friendly), "normal" or "high" (fastest / best, uses all cores). */
     public static final String VIDEO_PERFORMANCE = "mod69_video_performance";
@@ -50,6 +51,10 @@ public final class Mod69Prefs {
 
     public static int lowImageSize(SharedPreferences p) {
         return intPref(p, LOW_IMAGE_SIZE, 1280);
+    }
+
+    public static int webpQuality(SharedPreferences p) {
+        return Math.max(10, Math.min(100, intPref(p, WEBP_QUALITY, 85)));
     }
 
     public static int lowImagePercent(SharedPreferences p) {

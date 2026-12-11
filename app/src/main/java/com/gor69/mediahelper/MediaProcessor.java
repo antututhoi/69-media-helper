@@ -207,7 +207,7 @@ public final class MediaProcessor {
                 }
                 if (toWebp && !r.extension.equals("webp") && !r.extension.equals("gif") && !isAnimatedWebp(r.file)) {
                     long before = r.file.length();
-                    File webp = toWebp(context, r.file);
+                    File webp = toWebp(context, prefs, r.file);
                     if (webp != null && webp.length() < before) {
                         r.notes.add("WebP: " + size(before) + " -> " + size(webp.length()));
                         replace(r, webp, "webp");
@@ -375,14 +375,14 @@ public final class MediaProcessor {
     // ---------- WebP / WebM ----------
 
     @Nullable
-    private static File toWebp(Context context, File in) {
+    private static File toWebp(Context context, SharedPreferences prefs, File in) {
         Bitmap b = BitmapFactory.decodeFile(in.getAbsolutePath());
         if (b == null) return null;
         File out = newTempFile(context, "webp");
         Bitmap.CompressFormat f = android.os.Build.VERSION.SDK_INT >= 30
                 ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP;
         try (OutputStream os = new FileOutputStream(out)) {
-            b.compress(f, 85, os);
+            b.compress(f, Mod69Prefs.webpQuality(prefs), os);
         } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored
             out.delete();
@@ -541,7 +541,7 @@ public final class MediaProcessor {
             // 69 mod: shrink and make WebP in one step (no second loss of quality)
             format = android.os.Build.VERSION.SDK_INT >= 30 ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP;
             outExt = "webp";
-            q = 85;
+            q = Mod69Prefs.webpQuality(prefs);
         } else if (ext.equals("png")) {
             format = Bitmap.CompressFormat.PNG;
         } else if (ext.equals("webp")) {
